@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slow Burn</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#1a0b12;color:#f7e9e4;
+font-family:Georgia,serif;text-align:center;overflow-wrap:anywhere}
+main{max-width:440px;margin:auto;padding:24px 18px}
+h1{font-size:38px;margin:20px 0 8px}
+p{line-height:1.5}
+.hide{display:none!important}
+input,button{width:100%;padding:16px;margin:6px 0;border-radius:14px;
+font:inherit;font-size:17px;border:1px solid #6d3347}
+input{background:#2a121d;color:#fff}
+button{background:#2a121d;color:#f7e9e4;cursor:pointer}
+button.main{background:#c23b5a;border-color:#c23b5a;color:#fff}
+button:disabled{opacity:.5}
+.row{display:flex;gap:10px}
+#card{min-height:300px;padding:28px 22px;margin:14px 0;font-size:22px;
+line-height:1.45;border-radius:22px;background:#3a1626;
+display:flex;flex-direction:column;justify-content:center;align-items:center}
+#card.Talk{background:#2b2f5c}
+#card.Dare{background:#7a3414}
+#card.Touch{background:#7d1f3d}
+#type{font-size:14px;letter-spacing:3px;text-transform:uppercase;
+margin-bottom:16px}
+.small{font-size:14px;opacity:.8}
+</style>
+</head>
+<body>
+<main>
+<section id="setup">
+<h1>Slow Burn</h1>
+<p>A card game for two consenting adults. Skip anything, any time.
+Either of you can stop or go down a level without giving a reason.</p>
+<input id="n1" placeholder="First name" maxlength="20">
+<input id="n2" placeholder="Second name" maxlength="20">
+<button class="main" id="start">Start playing</button>
+</section>
+
+<section id="game" class="hide">
+<p id="level"></p>
+<h2 id="turn"></h2>
+<button id="card"><span id="type"></span><span id="text"></span></button>
+<button id="timer" class="hide"></button>
+<div id="actions" class="row hide">
+<button id="skip">Skip</button>
+<button class="main" id="done">Done</button>
+</div>
+<button id="up"></button>
+<div id="consent" class="hide">
+<p>You both need to tap to move up.</p>
+<div class="row"><button id="yes1"></button><button id="yes2"></button></div>
+<button id="cancel">Not yet</button>
+</div>
+<button id="down">Go down a level</button>
+<button id="end">End game</button>
+<p class="small" id="left"></p>
+</section>
+</main>
+
+<script>
+// EDIT CARDS HERE: [type, text, seconds (optional)]
+// {p} becomes the other player's name.
+const LEVELS = [
+{name:"Playful", cards:[
+["Talk","What was your very first impression of {p}?"],
+["Talk","Which small habit of {p}'s secretly makes you smile?"],
+["Talk","Describe your perfect lazy day together."],
+["Talk","What is the funniest thing that has happened to you two?"],
+["Talk","Which outfit of {p}'s is your favourite, and why?"],
+["Talk","What song makes you think of {p}?"],
+["Talk","When did you last feel really proud of {p}?"],
+["Talk","If you could leave together tonight, where would you go?"],
+["Talk","What is one thing {p} does better than anyone else?"],
+["Dare","Give {p} three compliments without laughing."],
+["Dare","Do your best impression of {p} flirting."],
+["Dare","Use your worst chat-up line on {p}."],
+["Dare","Recreate your first kiss as accurately as you can."],
+["Dare","Let {p} choose a song, then dance to it for one minute.",60],
+["Dare","Make {p} laugh without touching them.",60],
+["Dare","Describe {p} as if you were narrating a romance novel."],
+["Dare","Stage a dramatic proposal using the nearest object."],
+["Touch","Hold hands and keep eye contact in silence.",30],
+["Touch","Give {p} a slow hand massage.",60],
+["Touch","Hug until you are both breathing in time.",45],
+["Touch","Kiss {p} on the forehead, then on each cheek."],
+["Touch","Play with {p}'s hair.",60],
+["Touch","Trace a word on {p}'s palm and let them guess it."],
+["Touch","Slow dance with no music.",60],
+["Touch","Rest your head on {p}'s shoulder and say nothing.",45]
+]},
+{name:"Warm", cards:[
+["Talk","When do you feel closest to {p}?"],
+["Talk","What does {p} do that makes you feel wanted?"],
+["Talk","Which kiss with {p} do you remember best?"],
+["Talk","What is something you would like more of from {p}?"],
+["Talk","What have you been too shy to compliment {p} on?"],
+["Talk","When did you first realise you were attracted to {p}?"],
+["Talk","What sets the mood for you better than anything?"],
+["Talk","What do you miss most when you two are apart?"],
+["Talk","Where do you most like being kissed, lips aside?"],
+["Dare","Whisper something flattering in {p}'s ear."],
+["Dare","Walk across the room as seductively as you can."],
+["Dare","Read the last text you sent in your sultriest voice."],
+["Dare","Hold {p}'s gaze. The first to look away owes a kiss.",45],
+["Dare","Let {p} pose you however they like for 30 seconds.",30],
+["Dare","Tell {p} exactly what you noticed about them today."],
+["Dare","Feed {p} something tasty while their eyes are closed."],
+["Dare","Lean in for a kiss, then stop just before it lands."],
+["Touch","Massage {p}'s shoulders.",90],
+["Touch","Kiss {p} slowly, with hands held behind your back.",30],
+["Touch","Trail your fingertips along {p}'s arm.",45],
+["Touch","Kiss the side of {p}'s neck once, very lightly."],
+["Touch","Stand behind {p} and wrap your arms around them.",45],
+["Touch","Trace the outline of {p}'s lips with a fingertip."],
+["Touch","Sit as close as you can, foreheads together.",45],
+["Touch","Kiss each of {p}'s fingertips."]
+]},
+{name:"Hot", cards:[
+["Talk","Describe a moment when you could not stop wanting {p}."],
+["Talk","What is a fantasy you would feel happy sharing tonight?"],
+["Talk","Do you prefer taking the lead or being led? Why?"],
+["Talk","What is something new you would like to try together?"],
+["Talk","Which part of {p}'s body do you find hardest to ignore?"],
+["Talk","Which of your nights together would you repeat?"],
+["Talk","What could {p} whisper that would undo you?"],
+["Talk","What is your favourite kind of foreplay?"],
+["Talk","What is off the table tonight, and what is a clear yes?"],
+["Dare","Take off one item of clothing, as slowly as you can."],
+["Dare","Let {p} remove one item of your clothing."],
+["Dare","Give {p} a short lap dance.",60],
+["Dare","Tell {p} what you want next, in one sentence."],
+["Dare","Close your eyes and let {p} kiss you anywhere they like."],
+["Dare","Tease {p} without touching them at all.",60],
+["Dare","Describe, step by step, how you would seduce {p}."],
+["Dare","Give {p} control for one minute, within your limits.",60],
+["Touch","Kiss from {p}'s ear down to their collarbone.",45],
+["Touch","Give {p} a back massage under their top.",90],
+["Touch","Make out as if you only have one minute.",60],
+["Touch","Run your hands slowly down {p}'s sides.",45],
+["Touch","Kiss along the inside of {p}'s wrist and arm.",30],
+["Touch","Sit on {p}'s lap, or invite them onto yours.",60],
+["Touch","Massage {p}'s thighs, as slowly as you can.",60],
+["Touch","Find a spot that gives {p} goosebumps.",60]
+]},
+{name:"Steamy", cards:[
+["Talk","Tell {p} exactly how you want tonight to go."],
+["Talk","What drives you wild that {p} should do more often?"],
+["Talk","Describe the best sex you two have had."],
+["Talk","What pace do you want right now: slow, teasing or urgent?"],
+["Talk","What is one thing you want to hear {p} say in bed?"],
+["Talk","Where else in your home would you like to be together?"],
+["Talk","What would you like {p} to do more slowly?"],
+["Talk","Finish this sentence: I can't resist you when..."],
+["Talk","What would make tonight unforgettable?"],
+["Dare","Undress {p} down to whatever they are comfortable with."],
+["Dare","Guide {p}'s hands to where you want them.",60],
+["Dare","Blindfold {p}, if they agree, and tease them.",90],
+["Dare","Take full charge until the timer ends.",90],
+["Dare","Do whatever {p} asks, within your limits.",90],
+["Dare","Show {p} how you like to be touched.",60],
+["Dare","Pick a position you would like to try tonight."],
+["Dare","Move the game to the bedroom, or somewhere better."],
+["Touch","Explore {p}'s body using only your lips.",90],
+["Touch","Bring {p} close to the edge, then stop.",90],
+["Touch","Press your bodies together and kiss deeply.",60],
+["Touch","Massage {p} anywhere they choose.",120],
+["Touch","Kiss slowly down {p}'s body until they say stop.",60],
+["Touch","Use only your fingertips, anywhere {p} invites you.",90],
+["Touch","Lie skin to skin and match your breathing.",60],
+["Touch","Put the cards down and follow your instincts."]
+]}
+];
+
+const $ = id => document.getElementById(id);
+const show = (id, on) => $(id).classList.toggle("hide", !on);
+let names = ["Player 1","Player 2"], turn = 0, level = 0;
+let deck = [], current = null, tick = null, agreed = [false,false];
+
+function shuffle(cards){
+  const a = cards.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function stopTimer(){ clearInterval(tick); tick = null; }
+
+function faceDown(){
+  stopTimer();
+  current = null;
+  $("card").className = "";
+  $("type").textContent = "";
+  $("text").textContent = "Tap to draw";
+  $("turn").textContent = names[turn] + "'s turn";
+  $("level").textContent = "Level " + (level + 1) + ": " + LEVELS[level].name;
+  $("left").textContent = deck.length + " cards left in this level";
+  $("up").textContent = "Go up a level";
+  show("actions", false);
+  show("timer", false);
+  show("consent", false);
+  show("up", level < LEVELS.length - 1);
+  show("down", level > 0);
+}
+function setLevel(n){
+  level = n;
+  deck = shuffle(LEVELS[level].cards);
+  faceDown();
+}
+function draw(){
+  if(current) return;
+  if(!deck.length) deck = shuffle(LEVELS[level].cards);
+  current = deck.pop();
+  $("card").className = current[0];
+  $("type").textContent = current[0];
+  $("text").textContent = current[1].split("{p}").join(names[1 - turn]);
+  $("left").textContent = deck.length + " cards left in this level";
+  show("actions", true);
+  if(current[2]){
+    $("timer").textContent = "Start timer: " + current[2] + "s";
+    $("timer").disabled = false;
+    show("timer", true);
+  }
+}
+function startTimer(){
+  if(tick || !current) return;
+  const endAt = Date.now() + current[2] * 1000;
+  $("timer").disabled = true;
+  const update = () => {
+    const s = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+    $("timer").textContent = s ? s + "s" : "Time's up";
+    if(!s){
+      stopTimer();
+      if(navigator.vibrate) navigator.vibrate(200);
+    }
+  };
+  tick = setInterval(update, 250);
+  update();
+}
+function agree(i){
+  agreed[i] = true;
+  $("yes" + (i + 1)).disabled = true;
+  if(agreed[0] && agreed[1]) setLevel(level + 1);
+}
+
+$("start").onclick = () => {
+  names = [$("n1").value.trim() || "Player 1",
+           $("n2").value.trim() || "Player 2"];
+  turn = 0;
+  show("setup", false);
+  show("game", true);
+  setLevel(0);
+};
+$("card").onclick = draw;
+$("timer").onclick = startTimer;
+$("skip").onclick = faceDown;
+$("done").onclick = () => { turn = 1 - turn; faceDown(); };
+$("up").onclick = () => {
+  agreed = [false,false];
+  [1,2].forEach(i => {
+    $("yes" + i).textContent = names[i - 1] + ": yes";
+    $("yes" + i).disabled = false;
+  });
+  show("up", false);
+  show("consent", true);
+};
+$("yes1").onclick = () => agree(0);
+$("yes2").onclick = () => agree(1);
+$("cancel").onclick = () => { show("consent", false); show("up", true); };
+$("down").onclick = () => setLevel(level - 1);
+$("end").onclick = () => {
+  stopTimer();
+  show("game", false);
+  show("setup", true);
+};
+</script>
+</body>
+</html>
